@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 
 class DatabaseSeeder extends Seeder
@@ -16,34 +17,48 @@ class DatabaseSeeder extends Seeder
         $camilan = Category::create(['name' => 'Camilan & Oleh-oleh', 'slug' => 'camilan-oleh-oleh']);
 
         $items = [
-            [$makanan, 'Rendang Kemasan Instan', 'Rendang sapi bumbu pekat dengan rempah pilihan, dikemas praktis dan awet tanpa pengawet. Tinggal dipanaskan.', 45000, 40, '#b45309'],
-            [$makanan, 'Sambal Roa Botol', 'Sambal ikan roa khas dengan rasa pedas gurih. Cocok untuk nasi hangat, mie, atau lauk harian.', 35000, 60, '#b91c1c'],
-            [$minuman, 'Wedang Jahe Merah', 'Minuman serbuk jahe merah murni dengan gula aren. Menghangatkan badan dan cocok diseduh kapan saja.', 28000, 80, '#c2410c'],
-            [$minuman, 'Jamu Kunyit Asam', 'Jamu tradisional kunyit asam segar dalam botol 250 ml, dibuat harian dari bahan alami.', 22000, 50, '#ca8a04'],
-            [$camilan, 'Keripik Singkong Balado', 'Keripik singkong renyah berbumbu balado pedas manis. Camilan favorit untuk teman santai.', 18000, 100, '#15803d'],
-            [$camilan, 'Kue Lapis Pandan', 'Kue lapis lembut beraroma pandan, cocok untuk oleh-oleh dan hantaran acara keluarga.', 55000, 25, '#0f766e'],
+            [$makanan, 'Rendang Kemasan Instan', 'Rendang sapi bumbu pekat dengan rempah pilihan, dikemas praktis dan awet tanpa pengawet. Tinggal dipanaskan.', 45000, 40, 'rendang.jpg', '#b45309'],
+            [$makanan, 'Sambal Roa Botol', 'Sambal ikan roa khas dengan rasa pedas gurih. Cocok untuk nasi hangat, mie, atau lauk harian.', 35000, 60, 'sambal-roa.jpg', '#b91c1c'],
+            [$minuman, 'Wedang Jahe Merah', 'Minuman serbuk jahe merah murni dengan gula aren. Menghangatkan badan dan cocok diseduh kapan saja.', 28000, 80, 'wedang-jahe.jpg', '#c2410c'],
+            [$minuman, 'Jamu Kunyit Asam', 'Jamu tradisional kunyit asam segar dalam botol 250 ml, dibuat harian dari bahan alami.', 22000, 50, 'jamu-kunyit.jpg', '#ca8a04'],
+            [$camilan, 'Keripik Singkong Balado', 'Keripik singkong renyah berbumbu balado pedas manis. Camilan favorit untuk teman santai.', 18000, 100, 'keripik-singkong.jpg', '#15803d'],
+            [$camilan, 'Kue Lapis Pandan', 'Kue lapis lembut beraroma pandan, cocok untuk oleh-oleh dan hantaran acara keluarga.', 55000, 25, 'kue-lapis.jpg', '#0f766e'],
         ];
 
-        foreach ($items as $i => [$category, $name, $description, $price, $stock, $color]) {
-            $path = 'products/sample-' . ($i + 1) . '.svg';
-
-            Storage::disk('public')->put($path, $this->makeImage($name, $color));
-
+        foreach ($items as [$category, $name, $description, $price, $stock, $file, $color]) {
             Product::create([
                 'category_id' => $category->id,
                 'name'        => $name,
                 'description' => $description,
                 'price'       => $price,
                 'stock'       => $stock,
-                'image'       => $path,
+                'image'       => $this->storeImage($file, $name, $color),
             ]);
         }
     }
 
     /**
-     * Membuat gambar SVG contoh (800x600) berisi inisial dan nama produk.
+     * Pakai foto asli dari database/seeders/images jika ada,
+     * kalau tidak ada buat gambar SVG cadangan.
      */
-    private function makeImage(string $label, string $color): string
+    private function storeImage(string $file, string $name, string $color): string
+    {
+        $source = database_path('seeders/images/' . $file);
+
+       if (File::exists($source) && File::size($source) > 0) {
+            $path = 'products/' . $file;
+            Storage::disk('public')->put($path, File::get($source));
+
+            return $path;
+        }
+
+        $path = 'products/' . pathinfo($file, PATHINFO_FILENAME) . '.svg';
+        Storage::disk('public')->put($path, $this->makeFallbackSvg($name, $color));
+
+        return $path;
+    }
+
+    private function makeFallbackSvg(string $label, string $color): string
     {
         $initials = collect(explode(' ', $label))
             ->take(2)

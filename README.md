@@ -15,7 +15,8 @@ Website dinamis UMKM **Kuliner Olahan Lokal & Minuman Herbal** berbasis Laravel 
 ## Instalasi
 
 ```bash
-git clone https://github.com/USERNAME/umkm-app.git
+git clone https://github.com/jeyymbutzz
+/umkm-app.git
 cd umkm-app
 
 composer install
